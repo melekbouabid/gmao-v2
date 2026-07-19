@@ -4,8 +4,13 @@ namespace App\Services\Graph;
 
 use App\Models\Installation;
 
-class CathLabReadinessStrategy implements InstallationReadinessStrategy
+class CathLabReadinessStrategy extends AbstractReadinessStrategy
 {
+    protected function profile(): string
+    {
+        return Installation::TYPE_CATHETERISME;
+    }
+
     public function buildGraph(Installation $installation): array
     {
         $profile = $installation->profilCatLab;
@@ -378,24 +383,6 @@ class CathLabReadinessStrategy implements InstallationReadinessStrategy
         // This can be added later when the sousequipements table is available
     }
     
-    private function calculateSummary(Installation $installation, array $nodes, array $edges): array
-    {
-        $totalNodes = count($nodes);
-        $blockers = count(array_filter($edges, fn($edge) => $edge['blocking'] === true));
-        $warnings = count(array_filter($nodes, fn($node) => $node['state'] === 'jaune'));
-        $greens = count(array_filter($nodes, fn($node) => $node['state'] === 'vert'));
-        $completionRate = $totalNodes > 0 ? round(($greens / $totalNodes) * 100) : 0;
-        
-        return [
-            'installation' => $installation->code_installation,
-            'profile' => 'CATHETERISME',
-            'total_nodes' => $totalNodes,
-            'blockers' => $blockers,
-            'warnings' => $warnings,
-            'completion_rate' => $completionRate,
-        ];
-    }
-    
     // Helper methods for state calculation
     
     private function getEquipPrincipalState(Installation $installation): string
@@ -477,15 +464,7 @@ class CathLabReadinessStrategy implements InstallationReadinessStrategy
     private function getSalleInterventionnelleState(array $states): string
     {
         // Rule 9: worst state among dependencies (rouge > jaune > vert)
-        if (in_array('rouge', $states, true)) {
-            return 'rouge';
-        }
-        
-        if (in_array('jaune', $states, true)) {
-            return 'jaune';
-        }
-        
-        return 'vert';
+        return $this->worstState(...$states);
     }
     
     private function mapEnumToState(?string $enumValue): string
@@ -522,13 +501,5 @@ class CathLabReadinessStrategy implements InstallationReadinessStrategy
             ->where('categorie', $category)
             ->where('est_version_active', true)
             ->first();
-    }
-    
-    private function minState(string $state1, string $state2): string
-    {
-        $priority = ['rouge' => 0, 'jaune' => 1, 'vert' => 2];
-        $p1 = $priority[$state1] ?? 1;
-        $p2 = $priority[$state2] ?? 1;
-        return $p1 <= $p2 ? $state1 : $state2;
     }
 }

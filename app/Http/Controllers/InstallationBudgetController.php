@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\DownloadsGeneratedFiles;
 use App\Models\Installation;
 use App\Models\InstallationBudget;
 use App\Models\InstallationExpense;
@@ -12,6 +13,8 @@ use Illuminate\Http\Request;
 
 class InstallationBudgetController extends Controller
 {
+    use DownloadsGeneratedFiles;
+
     protected $budgetService;
 
     public function __construct(InstallationBudgetService $budgetService)
@@ -159,7 +162,7 @@ class InstallationBudgetController extends Controller
             now()->format('H-i-s')
         );
 
-        return response()->download($filePath, $filename)->deleteFileAfterSend(true);
+        return $this->downloadAndDelete($filePath, $filename);
     }
 
     /**

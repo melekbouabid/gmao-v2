@@ -6,8 +6,13 @@ use App\Models\DocumentInstallation;
 use App\Models\Equipement;
 use App\Models\Installation;
 
-class MriReadinessStrategy implements InstallationReadinessStrategy
+class MriReadinessStrategy extends AbstractReadinessStrategy
 {
+    protected function profile(): string
+    {
+        return Installation::TYPE_IRM;
+    }
+
     public function buildGraph(Installation $installation): array
     {
         $installation->loadMissing([
@@ -299,21 +304,6 @@ class MriReadinessStrategy implements InstallationReadinessStrategy
         }
     }
 
-    private function calculateSummary(Installation $installation, array $nodes, array $edges): array
-    {
-        $totalNodes = count($nodes);
-        $greens = count(array_filter($nodes, fn (array $node) => $node['state'] === 'vert'));
-
-        return [
-            'installation' => $installation->code_installation,
-            'profile' => Installation::TYPE_IRM,
-            'total_nodes' => $totalNodes,
-            'blockers' => count(array_filter($edges, fn (array $edge) => $edge['blocking'] === true)),
-            'warnings' => count(array_filter($nodes, fn (array $node) => $node['state'] === 'jaune')),
-            'completion_rate' => $totalNodes > 0 ? round(($greens / $totalNodes) * 100) : 0,
-        ];
-    }
-
     private function locationState($profile): string
     {
         $values = [$profile?->batiment, $profile?->etage, $profile?->zone];
@@ -359,22 +349,6 @@ class MriReadinessStrategy implements InstallationReadinessStrategy
             ->first();
     }
 
-    private function edge(
-        string $source,
-        string $target,
-        string $relation,
-        string $state,
-        bool $blocking = false
-    ): array {
-        return [
-            'source' => $source,
-            'target' => $target,
-            'relation' => $relation,
-            'state' => $state,
-            'blocking' => $blocking,
-        ];
-    }
-
     private function nodeState(array $nodes, string $id): string
     {
         foreach ($nodes as $node) {
@@ -384,18 +358,5 @@ class MriReadinessStrategy implements InstallationReadinessStrategy
         }
 
         return 'jaune';
-    }
-
-    private function worstState(string ...$states): string
-    {
-        if (in_array('rouge', $states, true)) {
-            return 'rouge';
-        }
-
-        if (in_array('jaune', $states, true)) {
-            return 'jaune';
-        }
-
-        return 'vert';
     }
 }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Installation;
 use App\Models\InstallationLocation;
+use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -28,12 +29,7 @@ class InstallationLocationController extends Controller
             $validated['destination_lng'].','.$validated['destination_lat'],
         ]);
 
-        $response = Http::withHeaders([
-            'User-Agent' => config('app.name', 'GMAO Philips').' / route-planner',
-            'Accept' => 'application/json',
-        ])
-            ->timeout(10)
-            ->retry(2, 250)
+        $response = $this->geoClient('route-planner')
             ->get("https://router.project-osrm.org/route/v1/{$profile}/{$coordinates}", [
                 'overview' => 'full',
                 'geometries' => 'geojson',
@@ -42,9 +38,7 @@ class InstallationLocationController extends Controller
             ]);
 
         if (! $response->successful()) {
-            return response()->json([
-                'error' => 'Impossible de calculer l itineraire pour le moment.',
-            ], 502);
+            return $this->geoServiceUnavailable('Impossible de calculer l itineraire pour le moment.');
         }
 
         $payload = $response->json();
@@ -74,12 +68,7 @@ class InstallationLocationController extends Controller
             return response()->json([]);
         }
 
-        $response = Http::withHeaders([
-            'User-Agent' => config('app.name', 'GMAO Philips').' / geocoding-search',
-            'Accept' => 'application/json',
-        ])
-            ->timeout(10)
-            ->retry(2, 250)
+        $response = $this->geoClient('geocoding-search')
             ->get('https://nominatim.openstreetmap.org/search', [
                 'format' => 'json',
                 'q' => $query,
@@ -87,9 +76,7 @@ class InstallationLocationController extends Controller
             ]);
 
         if (! $response->successful()) {
-            return response()->json([
-                'error' => 'Impossible de rechercher cette adresse pour le moment.',
-            ], 502);
+            return $this->geoServiceUnavailable('Impossible de rechercher cette adresse pour le moment.');
         }
 
         return response()->json($response->json());
@@ -102,12 +89,7 @@ class InstallationLocationController extends Controller
             'lon' => 'required|numeric|between:-180,180',
         ])->validate();
 
-        $response = Http::withHeaders([
-            'User-Agent' => config('app.name', 'GMAO Philips').' / geocoding-reverse',
-            'Accept' => 'application/json',
-        ])
-            ->timeout(10)
-            ->retry(2, 250)
+        $response = $this->geoClient('geocoding-reverse')
             ->get('https://nominatim.openstreetmap.org/reverse', [
                 'format' => 'json',
                 'lat' => $validated['lat'],
@@ -115,12 +97,28 @@ class InstallationLocationController extends Controller
             ]);
 
         if (! $response->successful()) {
-            return response()->json([
-                'error' => 'Impossible de recuperer l adresse correspondante.',
-            ], 502);
+            return $this->geoServiceUnavailable('Impossible de recuperer l adresse correspondante.');
         }
 
         return response()->json($response->json());
+    }
+
+    /**
+     * Build a pre-configured HTTP client for external geo/routing providers.
+     */
+    private function geoClient(string $service): PendingRequest
+    {
+        return Http::withHeaders([
+            'User-Agent' => config('app.name', 'GMAO Philips').' / '.$service,
+            'Accept' => 'application/json',
+        ])
+            ->timeout(10)
+            ->retry(2, 250);
+    }
+
+    private function geoServiceUnavailable(string $message): JsonResponse
+    {
+        return response()->json(['error' => $message], 502);
     }
 
     public function update(Request $request, Installation $installation): RedirectResponse

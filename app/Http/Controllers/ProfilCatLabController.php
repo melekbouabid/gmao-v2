@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\ProfilCatLabRequest;
 use App\Models\ProfilCatLab;
 use App\Models\Installation;
-use Illuminate\Http\Request;
 
 class ProfilCatLabController extends Controller
 {
@@ -20,18 +20,9 @@ class ProfilCatLabController extends Controller
         return view('profil-cat-labs.create', compact('installations'));
     }
 
-    public function store(Request $request)
+    public function store(ProfilCatLabRequest $request)
     {
-        $validated = $request->validate([
-            'installation_id' => 'required|exists:installations,id',
-            'systeme_angiographie' => 'required|string|max:255',
-            'radioprotection' => 'required|string|max:255',
-            'injecteur' => 'required|string|max:255',
-            'moniteurs' => 'required|string|max:255',
-            'controle_acces' => 'boolean',
-            'table_patient' => 'required|string|max:255',
-        ]);
-
+        $validated = $request->validated();
         $validated['controle_acces'] = $request->has('controle_acces');
 
         ProfilCatLab::create($validated);
@@ -51,18 +42,9 @@ class ProfilCatLabController extends Controller
         return view('profil-cat-labs.edit', compact('profilCatLab', 'installations'));
     }
 
-    public function update(Request $request, ProfilCatLab $profilCatLab)
+    public function update(ProfilCatLabRequest $request, ProfilCatLab $profilCatLab)
     {
-        $validated = $request->validate([
-            'installation_id' => 'required|exists:installations,id',
-            'systeme_angiographie' => 'required|string|max:255',
-            'radioprotection' => 'required|string|max:255',
-            'injecteur' => 'required|string|max:255',
-            'moniteurs' => 'required|string|max:255',
-            'controle_acces' => 'boolean',
-            'table_patient' => 'required|string|max:255',
-        ]);
-
+        $validated = $request->validated();
         $validated['controle_acces'] = $request->has('controle_acces');
 
         $profilCatLab->update($validated);

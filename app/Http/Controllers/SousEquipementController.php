@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\SousEquipementRequest;
 use App\Models\SousEquipement;
 use App\Models\Equipement;
-use Illuminate\Http\Request;
 
 class SousEquipementController extends Controller
 {
@@ -20,18 +20,9 @@ class SousEquipementController extends Controller
         return view('sous-equipements.create', compact('equipements'));
     }
 
-    public function store(Request $request)
+    public function store(SousEquipementRequest $request)
     {
-        $validated = $request->validate([
-            'identifiant' => 'required|string|max:255',
-            'designation' => 'required|string|max:255',
-            'marque' => 'required|string|max:255',
-            'modele' => 'required|string|max:255',
-            'description' => 'required|string',
-            'equipement_id' => 'required|exists:equipements,id',
-        ]);
-
-        SousEquipement::create($validated);
+        SousEquipement::create($request->validated());
 
         return redirect()->route('sous-equipements.index')->with('success', 'Sous-équipement créé avec succès.');
     }
@@ -48,18 +39,9 @@ class SousEquipementController extends Controller
         return view('sous-equipements.edit', compact('sousEquipement', 'equipements'));
     }
 
-    public function update(Request $request, SousEquipement $sousEquipement)
+    public function update(SousEquipementRequest $request, SousEquipement $sousEquipement)
     {
-        $validated = $request->validate([
-            'identifiant' => 'required|string|max:255',
-            'designation' => 'required|string|max:255',
-            'marque' => 'required|string|max:255',
-            'modele' => 'required|string|max:255',
-            'description' => 'required|string',
-            'equipement_id' => 'required|exists:equipements,id',
-        ]);
-
-        $sousEquipement->update($validated);
+        $sousEquipement->update($request->validated());
 
         return redirect()->route('sous-equipements.show', $sousEquipement)->with('success', 'Sous-équipement mis à jour avec succès.');
     }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\DownloadsGeneratedFiles;
 use App\Models\Client;
 use App\Models\Equipement;
 use App\Models\HistoriqueStatutInstallation;
@@ -17,6 +18,8 @@ use Illuminate\Support\Facades\Gate;
 
 class InstallationController extends Controller
 {
+    use DownloadsGeneratedFiles;
+
     public function index(Request $request)
     {
         $this->authorizeInstallation('viewAny', Installation::class);
@@ -211,7 +214,7 @@ class InstallationController extends Controller
             now()->format('Y-m-d')
         );
 
-        return response()->download($filePath, $filename)->deleteFileAfterSend(true);
+        return $this->downloadAndDelete($filePath, $filename);
     }
 
     public function edit(Installation $installation)
@@ -469,6 +472,6 @@ class InstallationController extends Controller
         
         $filename = 'installations-' . now()->format('Y-m-d') . '.xlsx';
 
-        return response()->download($filePath, $filename)->deleteFileAfterSend(true);
+        return $this->downloadAndDelete($filePath, $filename);
     }
 }
