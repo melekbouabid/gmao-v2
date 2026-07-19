@@ -230,6 +230,24 @@ class PersonBInstallationFlowTest extends TestCase
         $this->assertNotNull($installation->fresh()->activeDocumentByCategorie('Rapport de reception'));
     }
 
+    public function test_invalid_document_store_surfaces_field_validation_errors(): void
+    {
+        $installation = $this->installation();
+
+        $response = $this
+            ->from(route('documents.create'))
+            ->post(route('documents.store'), [
+                'installation_id' => $installation->id,
+                // categorie, version, statut and profil_concerne intentionally omitted
+            ]);
+
+        $response
+            ->assertRedirect(route('documents.create'))
+            ->assertSessionHasErrors(['categorie', 'version', 'statut', 'profil_concerne']);
+
+        $this->assertDatabaseCount('document_installations', 0);
+    }
+
     public function test_installation_export_downloads_xlsx_with_details(): void
     {
         $installation = $this->installation([

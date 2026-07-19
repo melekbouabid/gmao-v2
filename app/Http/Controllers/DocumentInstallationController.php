@@ -7,6 +7,7 @@ use App\Models\Installation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 
 class DocumentInstallationController extends Controller
 {
@@ -33,6 +34,8 @@ class DocumentInstallationController extends Controller
 
     public function store(Request $request)
     {
+        $validated = [];
+
         try {
             $validated = $this->validateDocument($request);
             $validated['est_bloquant'] = $request->boolean('est_bloquant');
@@ -45,8 +48,13 @@ class DocumentInstallationController extends Controller
             });
 
             return $this->redirectAfterSave($request, (int) $validated['installation_id'], 'Document cree avec succes.');
-        } catch (\Exception $e) {
-            return back()->withInput()->with('error', 'Erreur lors de la creation du document: ' . $e->getMessage());
+        } catch (ValidationException $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            $this->cleanupUploadedReport($validated);
+            report($e);
+
+            return back()->withInput()->with('error', 'Erreur lors de la creation du document. Veuillez reessayer.');
         }
     }
 
@@ -78,10 +86,12 @@ class DocumentInstallationController extends Controller
             });
 
             return redirect()->route('documents.show', $document)->with('success', 'Document mis a jour avec succes.');
-        } catch (\Illuminate\Validation\ValidationException $e) {
-            return back()->withInput()->withErrors($e->errors())->with('error', 'Erreur de validation');
-        } catch (\Exception $e) {
-            return back()->withInput()->with('error', 'Erreur: ' . $e->getMessage());
+        } catch (ValidationException $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            report($e);
+
+            return back()->withInput()->with('error', 'Erreur lors de la mise a jour du document. Veuillez reessayer.');
         }
     }
 
@@ -148,6 +158,13 @@ class DocumentInstallationController extends Controller
         }
 
         return redirect()->route('documents.index')->with('success', $message);
+    }
+
+    private function cleanupUploadedReport(array $validated): void
+    {
+        if (! empty($validated['fichier_path'])) {
+            Storage::disk('public')->delete($validated['fichier_path']);
+        }
     }
 
     private function deactivatePreviousActiveVersions(array $documentData, ?DocumentInstallation $currentDocument = null): void

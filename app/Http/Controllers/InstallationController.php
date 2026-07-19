@@ -273,9 +273,11 @@ class InstallationController extends Controller
 
             return redirect()->route('installations.show', $installation)->with('success', 'Installation mise a jour avec succes.');
         } catch (\Illuminate\Validation\ValidationException $e) {
-            return back()->withInput()->withErrors($e->errors())->with('error', 'Erreur de validation');
-        } catch (\Exception $e) {
-            return back()->withInput()->with('error', 'Erreur: ' . $e->getMessage());
+            throw $e;
+        } catch (\Throwable $e) {
+            report($e);
+
+            return back()->withInput()->with('error', 'Erreur lors de la mise a jour de l installation. Veuillez reessayer.');
         }
     }
 

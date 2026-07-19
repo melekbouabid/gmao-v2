@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\Installation;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class InstallationLocationTest extends TestCase
@@ -98,6 +100,37 @@ class InstallationLocationTest extends TestCase
             ->assertSee('Hopital Charles Nicolle - Salle IRM', false)
             ->assertSee('Itineraire', false)
             ->assertSee('Lecture seule', false);
+    }
+
+    public function test_route_returns_graceful_error_when_router_service_is_unreachable(): void
+    {
+        Http::fake(function () {
+            throw new ConnectionException('Connection timed out');
+        });
+
+        $response = $this->getJson(route('installations.location.route', [
+            'origin_lat' => 36.8,
+            'origin_lng' => 10.18,
+            'destination_lat' => 36.85,
+            'destination_lng' => 10.2,
+        ]));
+
+        $response
+            ->assertStatus(502)
+            ->assertJson(['error' => 'Impossible de calculer l itineraire pour le moment.']);
+    }
+
+    public function test_search_returns_graceful_error_when_geocoder_is_unreachable(): void
+    {
+        Http::fake(function () {
+            throw new ConnectionException('Connection timed out');
+        });
+
+        $response = $this->getJson(route('installations.location.search', ['q' => 'Tunis']));
+
+        $response
+            ->assertStatus(502)
+            ->assertJson(['error' => 'Impossible de rechercher cette adresse pour le moment.']);
     }
 
     private function locationPayload(array $overrides = []): array

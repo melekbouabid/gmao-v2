@@ -29,8 +29,8 @@ class InstallationInvoiceExportService
         $spreadsheet->setActiveSheetIndex(3);
 
         $exportDirectory = storage_path('app/exports');
-        if (! is_dir($exportDirectory)) {
-            mkdir($exportDirectory, 0755, true);
+        if (! is_dir($exportDirectory) && ! mkdir($exportDirectory, 0755, true) && ! is_dir($exportDirectory)) {
+            throw new \RuntimeException("Impossible de creer le repertoire d export: {$exportDirectory}");
         }
 
         $fileName = 'facture_installation_' . $installation->code_installation . '_' . date('Y-m-d-His') . '.xlsx';
