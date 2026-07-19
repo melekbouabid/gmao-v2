@@ -1,4 +1,46 @@
-/vendor/ 
-/node_modules/ 
-.DS_Store 
+# Dependencies
+/vendor/
+/node_modules/
+vendor/
+node_modules/
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+.env.backup
+.env.production
+auth.json
+
+# Laravel runtime / build artifacts
+/public/build
+/public/hot
+/public/storage
+/storage/*.key
+/storage/pail
+/bootstrap/cache/*.php
+bootstrap/cache/*.php
+
+# Local databases and dumps
+*.sqlite
+*.sqlite-journal
 /backups/
+backups/
+
+# Editor / OS
+.DS_Store
+.idea
+.vscode
+/.fleet
+/.nova
+/.zed
+npm-debug.log
+yarn-error.log
+
+# Nested POC runtime artifacts (regenerated, must never be committed)
+/gmao-installations-poc/vendor/
+/gmao-installations-poc/node_modules/
+/gmao-installations-poc/storage/
+/gmao-installations-poc/backups/
+/gmao-installations-poc/bootstrap/cache/
+/gmao-installations-poc/database/database.sqlite
