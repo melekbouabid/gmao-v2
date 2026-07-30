@@ -387,3 +387,9 @@ These include the Person A / Person B checklist workbook and POC implementation 
 | Target users | Administrator, biomedical/maintenance team, optional manager |
 | Primary objective | Demonstrate a coherent parent Installation module connected to profiles, equipment, documents, status lifecycle, roles, and KPIs |
 
+ 
+## Contributeurs 
+ 
+- **Melek Bouabid** - [@melekbouabid](https://github.com/melekbouabid) 
+- **Ghaith Mabrouk** - [@ghaythmabrouk240-oss](https://github.com/ghaythmabrouk240-oss) 
+- **Thabet Elyes** - [@thabetelyes](https://github.com/thabetelyes) 

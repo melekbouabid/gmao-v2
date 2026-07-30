@@ -1,0 +1,84 @@
+version: '3.8'
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: gmao-app
+    restart: unless-stopped
+    working_dir: /var/www
+    volumes:
+      - ./:/var/www
+      - vendor:/var/www/vendor
+      - node_modules:/var/www/node_modules
+    environment:
+      - DB_HOST=mysql
+      - DB_PORT=3306
+      - DB_DATABASE=gmao_installations_poc
+      - DB_USERNAME=root
+      - DB_PASSWORD=root
+      - APP_ENV=local
+      - APP_DEBUG=true
+      - APP_URL=http://localhost:8000
+    depends_on:
+      - mysql
+    networks:
+      - gmao-network
+
+  nginx:
+    image: nginx:alpine
+    container_name: gmao-nginx
+    restart: unless-stopped
+    ports:
+      - "8000:80"
+    volumes:
+      - ./:/var/www
+      - vendor:/var/www/vendor
+      - node_modules:/var/www/node_modules
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - app
+    networks:
+      - gmao-network
+
+  mysql:
+    image: mysql:8.0
+    container_name: gmao-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: gmao_installations_poc
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_USER: gmao_user
+      MYSQL_PASSWORD: gmao_password
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - gmao-network
+
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    container_name: gmao-phpmyadmin
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    environment:
+      PMA_HOST: mysql
+      PMA_PORT: 3306
+      PMA_USER: root
+      PMA_PASSWORD: root
+    depends_on:
+      - mysql
+    networks:
+      - gmao-network
+
+networks:
+  gmao-network:
+    driver: bridge
+
+volumes:
+  mysql_data:
+  vendor:
+  node_modules:
